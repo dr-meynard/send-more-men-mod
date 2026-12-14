@@ -4,6 +4,7 @@ An independent, native-styled mod pack for **SEND MORE MEN** (Steam AppID 557141
 
 * **Chinese documentation:** [README.zh-CN.md](README.zh-CN.md)
 * **Steam Workshop description:** [WORKSHOP_EN.md](WORKSHOP_EN.md) · [WORKSHOP_ZH.md](WORKSHOP_ZH.md)
+* **Steam Workshop page:** https://steamcommunity.com/sharedfiles/filedetails/?id=3856190272
 * **Repository:** [dr-meynard/send-more-men-mod](https://github.com/dr-meynard/send-more-men-mod)
 
 All menu text is available in **English and Simplified Chinese** — the menu follows the game language (`document.documentElement.lang`).
