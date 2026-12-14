@@ -4,7 +4,7 @@
 
 * **英文文档：** [README.md](README.md)
 * **Steam 创意工坊说明：** [WORKSHOP_EN.md](WORKSHOP_EN.md) · [WORKSHOP_ZH.md](WORKSHOP_ZH.md)
-* **Steam 创意工坊页面：** https://steamcommunity.com/sharedfiles/filedetails/?id=3856190272
+* **Steam 创意工坊页面：** https://steamcommunity.com/sharedfiles/filedetails/?id=3856201367
 * **GitHub 仓库：** [dr-meynard/send-more-men-mod](https://github.com/dr-meynard/send-more-men-mod)
 
 界面文字支持**简体中文 / English**，跟随游戏语言自动切换（`document.documentElement.lang`）。
