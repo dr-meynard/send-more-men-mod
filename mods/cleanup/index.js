@@ -6,7 +6,7 @@
 // automatically, so those mechanics keep working.
 //
 // Settings live in localStorage key "smm-clean-cfg" (seconds, 0 = off).
-// The UI is the 清理 tab of the unified F10 menu (spawn-menu mod).
+// The UI is the 清理 / Cleanup tab of the F9 Performance & Cleanup menu (toolbox mod).
 
 function isZh() {
   try { return String(document.documentElement.lang || '').toLowerCase().startsWith('zh'); } catch (_) { return true; }

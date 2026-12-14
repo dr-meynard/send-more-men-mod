@@ -417,10 +417,6 @@ function initMenu() {
       e.preventDefault();
       if (e.stopImmediatePropagation) e.stopImmediatePropagation();
       open = !open;
-      if (open) {
-        const m = window.__smmMenu;
-        if (m && typeof m.close === 'function') m.close();
-      }
       render();
       return true;
     }
@@ -434,7 +430,7 @@ function initMenu() {
     return false;
   }
 
-  // Chain onto the early key hook so both menus (F10 spawn, F9 perf/cleanup) work.
+  // Chain onto the early key hook so the menu key works before the game's own handlers run.
   if (window.__smmKeyHook) {
     const prev = window.__smmEarlyKey;
     window.__smmEarlyKey = function (e) {
@@ -446,7 +442,7 @@ function initMenu() {
   }
 
   window.__smmToolboxAPI = {
-    open() { open = true; const m = window.__smmMenu; if (m && typeof m.close === 'function') m.close(); render(); },
+    open() { open = true; render(); },
     close() { open = false; render(); },
     setTab(t) { tab = t; if (t !== 'perf') perfState = null; if (open) render(); },
     isOpen() { return open; },

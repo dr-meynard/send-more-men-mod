@@ -1,6 +1,6 @@
-# SEND MORE MEN — Chinese Localization, Spawn Menu, Performance Pack & Map Cleanup
+# SEND MORE MEN — Performance & Cleanup Pack (F9)
 
-An independent, native-styled mod pack for **SEND MORE MEN** (Steam AppID 5571410, tested on v1.11.3).
+A standalone mod pack for **SEND MORE MEN** (Steam AppID 5571410, tested on v1.11.3) that focuses purely on performance and map cleanup. Unit sprites, unit stats and battle rules are left unchanged.
 
 * **Chinese documentation:** [README.zh-CN.md](README.zh-CN.md)
 * **Steam Workshop description:** [WORKSHOP_EN.md](WORKSHOP_EN.md) · [WORKSHOP_ZH.md](WORKSHOP_ZH.md)
@@ -9,21 +9,13 @@ An independent, native-styled mod pack for **SEND MORE MEN** (Steam AppID 557141
 
 All menu text is available in **English and Simplified Chinese** — the menu follows the game language (`document.documentElement.lang`).
 
-![Spawn menu](assets/spawn_menu.png)
+![Performance menu](assets/perf_menu.png)
 
 ## Features
 
-### 1. Spawn menu — `F10` / `Alt+S`
+### 1. Performance & Cleanup menu — `F9` / `Alt+P`
 
-* Pick **Side** and **Army** (any army in the game, including DLC-era armies), filter units, choose a **Count** (`1 / 5 / 10 / 25 / 50 / 100`) and **Formation** (`Line / Column / Square / Scatter`).
-* **Place: ON** — left-click the ground to spawn the selected squad under the cursor. **`B`** spawns at the camera centre. **`Rally & Heal Side`** heals and rallies every unit of the selected side.
-* Raises the battle size cap from 1,000 to **10,000 men per side**.
-
-![Performance menu](assets/perf_menu.png)
-
-### 2. Performance & cleanup menu — `F9` / `Alt+P`
-
-Two tabs in one native-styled window (opening `F10` closes it and vice versa):
+Two tabs in one native-styled window.
 
 **Perf tab**
 
@@ -46,9 +38,9 @@ Two tabs in one native-styled window (opening `F10` closes it and vice versa):
 * Corpses the game can still revive or summon (zombies, infected, vampire night rise, necromancer targets) are **never** removed, so game mechanics are preserved.
 * Timed cleanup only starts counting for a corpse with the timer; default is off for everything.
 
-### 3. Unit sprites at large scale (sprite-atlas fix)
+### 2. Unit sprites at large scale (sprite-atlas fix)
 
-The game's unit sprite atlas has a hard capacity (3,570 cells on 16K-texture GPUs, 1,785 on 8K). Past it, newly spawned units were simulated and fought normally but their sprites were never drawn — they became invisible. This version:
+The game's unit sprite atlas has a hard capacity (3,570 cells on 16K-texture GPUs, 1,785 on 8K). Past it, units are simulated and fight normally but their sprites are never drawn — they become invisible. This package:
 
 * widens the atlas to 4096 px × 42 cells per row (up to **7,140 cells** on 16K-texture GPUs), and
 * allocates atlas cells only for units inside the camera frustum and frees them when they leave it.
@@ -57,16 +49,12 @@ Verified with 3,800+ units on the field: every visible unit had a cell and rende
 
 ![Atlas fix](assets/atlas_fix.png)
 
-### 4. CPU optimizations (behaviour-preserving)
+### 3. CPU optimizations (behaviour-preserving)
 
 * The per-tick morale update reuses one spatial query instead of two (identical results, less CPU).
 * Hover/glide unit checks are inlined.
 * Optional **Replay Recording: off** switch (skips replay key-frame recording; saves CPU in huge battles; replays won't capture that battle).
 * The installer sets the Windows **High performance GPU preference** for `SendMoreMen.exe` and adds `force_high_performance_gpu` to Electron, so the discrete GPU is used on hybrid laptops.
-
-### 5. Simplified Chinese localization
-
-* The game ships an official Simplified Chinese translation; this package makes the game **start in Simplified Chinese** (`pick:"zh-CN"` edit in `index.html`) and localizes the mod UI, unit names and unit tags. You can still switch the game language in *Settings → Game → Language*.
 
 ## Install / Uninstall (Windows / Steam)
 
@@ -81,22 +69,18 @@ Verified with 3,800+ units on the field: every visible unit had a cell and rende
 
 | Key | Action |
 | --- | --- |
-| `F10` / `Alt+S` | Open / close the spawn menu |
 | `F9` / `Alt+P` | Open / close the performance & cleanup menu |
 | `Esc` | Close the open menu |
-| `LMB` on ground (spawn menu, Place ON) | Spawn the selected squad under the cursor |
-| `B` (spawn menu open) | Spawn the selected squad at the camera centre |
 
-The game installs window-level `keydown` capture listeners that swallow F10 before a late mod listener runs; the patched `index.html` installs a tiny early capture listener that forwards keys to the menu mods, so `F10` / `F9` / `Esc` / `B` always work.
+The game installs window-level `keydown` capture listeners that swallow F9 before a late mod listener runs; the patched `index.html` installs a tiny early capture listener that forwards keys to the mod, so `F9` / `Esc` always work.
 
 ## Files
 
 * `mods/loader.js` — lightweight mod loader (reads `mods/manifest.json`, calls each mod's `init`, runs `stepHooks` from `window.__smmOnStep`).
-* `mods/spawn-menu/index.js` — F10 spawn menu; exposes `window.__smmMenu`.
 * `mods/toolbox/index.js` — F9 menu with Perf + Cleanup tabs; exposes `window.__smmToolboxAPI`.
 * `mods/perf/index.js` — performance settings API; exposes `window.__smmPerfAPI` and `window.__smmPerf`.
 * `mods/cleanup/index.js` — timed / one-click map cleanup; exposes `window.__smmCleanupAPI`.
-* `installer/patch_asar.ps1` — installer/patcher (atlas fix, menu bridge, cleanup helpers, key hook, Chinese default, GPU preference).
+* `installer/patch_asar.ps1` — installer/patcher (sprite-atlas fix, CPU optimisations, cleanup helpers, key hook, GPU preference).
 * `assets/` — screenshots used in this README and for the Workshop page.
 
 ## Compatibility / Notes
@@ -108,5 +92,5 @@ The game installs window-level `keydown` capture listeners that swallow F10 befo
 
 ## Credits
 
-* Created and maintained independently by **Dr-Meynard** with contributions.
+* Created and maintained independently by **Dr-Meynard**.
 * Screenshots from the game running with the mod installed.

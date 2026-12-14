@@ -178,77 +178,19 @@ function Patch-IndexHtml {
   $jitNew = $mJit.Groups[1].Value + 'window.__smmOnStep&&window.__smmOnStep(e);' + $mJit.Groups[2].Value
   $Text = $Text.Replace($jitOld, $jitNew)
 
-  # 2. window.__dbg.knobs anchor + auto-detected window.__smmMod bridge
+  # 2. window.__dbg.knobs anchor + minimal mod bridge + loader import
   $mKnobs = Find-NearSym $Text 'window.__dbg.knobs={grade:' 0 80 '(window\.__dbg\.knobs=\{grade:[^}]+\};)' 'window.__dbg.knobs'
   $endTarget = $mKnobs.Groups[1].Value
 
-  $mBb  = Find-NearSym $Text '=function(){const e=this.hFall' 60 30 'const [A-Za-z0-9_$]+=([A-Za-z0-9_$]+)\.prototype\.draw;\1\.prototype\.draw=function\(\)\{const e=this\.hFall' 'unit class (Bb)'
-  $mWt  = Find-NearSym $Text 'get armies(){return ' 0 25 'get armies\(\)\{return ([A-Za-z0-9_$]+)\}' 'armies dict (wt)'
-  $mSb  = Find-NearSym $Text 'get units(){return ' 0 25 'get units\(\)\{return ([A-Za-z0-9_$]+)\}' 'units array (Sb)'
-  $mUb  = Find-NearSym $Text 'get army(){return ' 0 25 'get army\(\)\{return ([A-Za-z0-9_$]+)\}' 'sides array (ub)'
-  $mBx  = Find-NearSym $Text 'get battle(){return ' 0 25 'get battle\(\)\{return ([A-Za-z0-9_$]+)\}' 'battle state (bX)'
-  $mShe = Find-NearSym $Text '={side:-1,sides:[]' 25 10 'const ([A-Za-z0-9_$]+)=\{side:-1,sides:\[\]' 'command state (She)'
-  $mMd  = Find-NearSym $Text 'e.y=Math.max(e.y,' 0 30 'e\.y=Math\.max\(e\.y,([A-Za-z0-9_$]+)\(e\.x,e\.z\)\)' 'terrain height (md)'
-  $mEd  = Find-NearSym $Text '=112,' 20 20 '([A-Za-z0-9_$]+)=112,([A-Za-z0-9_$]+)=70;' 'map bounds (Ed/cd)'
-
-  $sBb  = $mBb.Groups[1].Value
-  $sWt  = $mWt.Groups[1].Value
-  $sSb  = $mSb.Groups[1].Value
-  $sUb  = $mUb.Groups[1].Value
-  $sBx  = $mBx.Groups[1].Value
-  $sShe = $mShe.Groups[1].Value
-  $sMd  = $mMd.Groups[1].Value
-  $sEd  = $mEd.Groups[1].Value
-  $sCd  = $mEd.Groups[2].Value
-
-  # auto-detect the game's i18n translate function (it calls T.miss.add(e))
-  $sTr = 'I'
-  $trPos = $Text.IndexOf('.miss.add(e)')
-  if ($trPos -gt 0) {
-    $trFnPos = $Text.LastIndexOf('function ', $trPos)
-    if ($trFnPos -ge 0) {
-      $trFnSlice = $Text.Substring($trFnPos, [Math]::Min(64, $Text.Length - $trFnPos))
-      $mTr = [regex]::Match($trFnSlice, '^function ([A-Za-z0-9_$]+)\(')
-      if ($mTr.Success) { $sTr = $mTr.Groups[1].Value }
-    }
-  }
-
   $bridge = $endTarget +
-    "window.__smmMod={" +
-    "get Bb(){return $sBb},get wt(){return $sWt},get ub(){return $sUb},get Sb(){return $sSb}," +
-    "get bX(){return $sBx},get She(){return $sShe},get md(){return $sMd},get Ed(){return $sEd},get cd(){return $sCd}," +
-    "tr:(e,t)=>$sTr(e,t)" +
-    "};" +
+    "window.__smmMod={};" +
     "import('app://game/mods/loader.js').catch(err=>console.error('[SMM-ModLoader]',err));"
   $Text = $Text.Replace($endTarget, $bridge)
 
-  # 3. Fix vanilla Custom Battle bug where "off" (AI commands both sides) wasn't restored
-  $cmdTarget = 'if(["A","B","both"].includes(e))return e'
-  if ($Text.Contains($cmdTarget)) {
-    $Text = $Text.Replace($cmdTarget, 'if(["A","B","both","off"].includes(e))return e')
-  }
-
-  # 4. Lift vanilla 1,000-man army size cap to 10,000 per side (auto-detected)
-  $capPos = $Text.IndexOf('new URLSearchParams(')
-  while ($capPos -ge 0) {
-    $capSlice = $Text.Substring($capPos, [Math]::Min(55, $Text.Length - $capPos))
-    $mCap = [regex]::Match($capSlice, '(new URLSearchParams\([A-Za-z0-9_$]+\),[A-Za-z0-9_$]+)=1e3')
-    if ($mCap.Success) {
-      $Text = $Text.Replace($mCap.Value, $mCap.Groups[1].Value + '=1e4')
-      break
-    }
-    $capPos = $Text.IndexOf('new URLSearchParams(', $capPos + 20)
-  }
-
-  # 5. Default language: Chinese (the game ships its own official zh-CN; can still be changed in Settings)
-  if ($Text.Contains('pick:"auto"')) {
-    $Text = $Text.Replace('pick:"auto"', 'pick:"zh-CN"')
-  }
-
-  # 6. Unit sprite atlas: only hold cells for on-screen units and recycle off-screen ones.
+  # 3. Unit sprite atlas: only hold cells for on-screen units and recycle off-screen ones.
   #    Vanilla allocates one atlas cell per unit forever (dead bodies keep theirs until despawn),
   #    and the atlas is capped by maxTextureSize (21 cols x 170 rows = 3570 cells on 16K GPUs).
-  #    With the raised 10,000/side cap, units past ~3570 never get a cell and are simply skipped
+  #    In very large battles units past ~3570 never get a cell and are simply skipped
   #    by the renderer (they still fight, but their sprites disappear). Moving allocation after the
   #    frustum test and freeing cells when off-screen keeps the atlas bounded by visible units.
   $mStack = [regex]::Match($Text, 'e\.gone\)\{e\.cell>=0&&\(([A-Za-z0-9_$]+)\.push\(e\.cell\),e\.cell=-1\)')
@@ -275,7 +217,7 @@ function Patch-IndexHtml {
   $atlasConstNew = "const " + $mAtlasConst.Groups[1].Value + "=4096," + $mAtlasConst.Groups[2].Value + "=42," + $mAtlasConst.Groups[3].Value + "=96;"
   $Text = $Text.Replace($atlasConstOld, $atlasConstNew)
 
-  # 7. Perf: inline the hover/glide predicates in the per-unit altitude/alien loop
+  # 4. Perf: inline the hover/glide predicates in the per-unit altitude/alien loop
   #    (same math, saves two function calls per unit per sim tick).
   $mPred = [regex]::Match($Text, 'if\(([A-Za-z0-9_$]+)\(t\)\)t\.alive\?([A-Za-z0-9_$]+)\(t,e\):t\.ab&&([A-Za-z0-9_$]+)\(t,!0\);else if\(!([A-Za-z0-9_$]+)\(t\)\)continue;')
   if (-not $mPred.Success) {
@@ -285,7 +227,7 @@ function Patch-IndexHtml {
   $predNew = "if(t.T&&t.T.hover)t.alive?" + $mPred.Groups[2].Value + "(t,e):t.ab&&" + $mPred.Groups[3].Value + "(t,!0);else if(!(t.T&&t.T.glide))continue;"
   $Text = $Text.Replace($predOld, $predNew)
 
-  # 8. Perf: optional replay-recording skip (mod perf mod toggles window.__smmPerf.noreplay).
+  # 5. Perf: optional replay-recording skip (the perf mod toggles window.__smmPerf.noreplay).
   #    The replay keyframe loop is skipped entirely; nothing else depends on it.
   $replayOld = 'function(){for(const e of Db)e.gone||e.rUp!==UL||(e.alive&&!e.down&&Ca>e.rt1'
   if ($Text.Contains($replayOld)) {
@@ -295,7 +237,7 @@ function Patch-IndexHtml {
     throw "Could not locate replay keyframe loop in app/index.html"
   }
 
-  # 9. Perf: morale update (runs for every alive unit every N ticks) queries the
+  # 6. Perf: morale update (runs for every alive unit every N ticks) queries the
   #    spatial grid twice: once for a leader within 15 (xke) and once for everyone
   #    within 10. Reuse the single 15-radius query and filter to 10 locally.
   #    Semantics identical: VL(15) always contains every unit VL(10) would return
@@ -319,7 +261,7 @@ function Patch-IndexHtml {
   $pkeNew = "function $sPkeFn($sPkeUnit,$sPkeDt){let $sPkeAcc=1.2,$sPkeN=0,$sPkeA=0,$sPkeO=0;const `$smmQ=$sPkeVl($sPkeUnit.x,$sPkeUnit.z,15);for(const `$smmU of `$smmQ)if(`$smmU!==$sPkeUnit&&`$smmU.team===$sPkeUnit.team&&`$smmU.active()&&`"broken`"!==`$smmU.morS&&(`$smmU.G.officer||`$smmU.banner||`"standard`"===`$smmU.T.rank)&&Math.hypot(`$smmU.x-$sPkeUnit.x,`$smmU.z-$sPkeUnit.z)<15){$sPkeAcc+=2.2;break}for(const `$smmU of `$smmQ)`$smmU===$sPkeUnit||!`$smmU.active()||Math.abs(`$smmU.x-$sPkeUnit.x)>10||Math.abs(`$smmU.z-$sPkeUnit.z)>10||(`$smmU.team===$sPkeUnit.team?$sPkeN++:`"broken`"===`$smmU.morS||`$smmU.fly||($sPkeA++,`$smmU.T.fear>$sPkeO&&($sPkeO=`$smmU.T.fear)));"
   $Text = $Text.Replace($pkeOld, $pkeNew)
 
-  # 10. Cleanup helpers for the cleanup mod: ground (blood) reset, obstacle removal,
+  # 7. Cleanup helpers for the cleanup mod: ground (blood) reset, obstacle removal,
   #     dropped-part kill, plus a base-ground snapshot for single-buffer maps.
   $mGround = [regex]::Match($Text, 'function ([A-Za-z0-9_$]+)\(\)\{cT\.length=0,([A-Za-z0-9_$]+)!==([A-Za-z0-9_$]+)&&\2\.set\(\3\),xd\.fill\(0\),Pd=0,([A-Za-z0-9_$]+)\.needsUpdate=!0\}')
   if (-not $mGround.Success) { throw "Could not locate ground-reset function in app/index.html" }
@@ -366,9 +308,9 @@ function Patch-IndexHtml {
   if (-not $Text.Contains($loaderAnchor)) { throw "Could not locate mod loader import anchor in app/index.html" }
   $Text = $Text.Replace($loaderAnchor, $help + $loaderAnchor)
 
-  # 11. Menu key hook: the game installs window keydown capture listeners that swallow
-  #     keys like F10/Escape before late mod listeners run. Install a small early capture
-  #     listener in <head> that forwards to window.__smmEarlyKey (set by the menu mod).
+  # 8. Menu key hook: the game installs window keydown capture listeners that swallow
+  #     keys like F9/Escape before late mod listeners run. Install a small early capture
+  #     listener in <head> that forwards to window.__smmEarlyKey (set by the toolbox mod).
   if (-not $Text.Contains('window.__smmKeyHook')) {
     if (-not $Text.Contains('</head>')) { throw "Could not locate </head> in app/index.html" }
     $earlyHook = '<script>window.__smmKeyHook=!0;window.addEventListener("keydown",function(e){try{window.__smmEarlyKey&&window.__smmEarlyKey(e)}catch(o){}},!0);</script>'
@@ -487,4 +429,4 @@ try {
 if (Test-Path $modsDst) { Remove-Item $modsDst -Recurse -Force }
 Copy-Item $modsSrc $modsDst -Recurse -Force
 Write-Host "[OK] Installed mods/ to $modsDst" -ForegroundColor Green
-Write-Host "Done! Launch SEND MORE MEN from Steam. Press F10 (or Alt+S) for the spawn menu, F9 (or Alt+P) for the perf + cleanup menu." -ForegroundColor Cyan
+Write-Host "Done! Launch SEND MORE MEN from Steam. Press F9 (or Alt+P) for the performance + cleanup menu." -ForegroundColor Cyan
