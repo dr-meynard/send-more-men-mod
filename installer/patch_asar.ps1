@@ -229,12 +229,16 @@ function Patch-IndexHtml {
 
   # 5. Perf: optional replay-recording skip (the perf mod toggles window.__smmPerf.noreplay).
   #    The replay keyframe loop is skipped entirely; nothing else depends on it.
-  $replayOld = 'function(){for(const e of Db)e.gone||e.rUp!==UL||(e.alive&&!e.down&&Ca>e.rt1'
-  if ($Text.Contains($replayOld)) {
-    $replayNew = 'function(){if(window.__smmPerf&&window.__smmPerf.noreplay)return;for(const e of Db)e.gone||e.rUp!==UL||(e.alive&&!e.down&&Ca>e.rt1'
+  #    Match the loop structurally: the array/state variable names are minifier output and
+  #    change between game updates (1.11.3: Db/UL/Ca, 1.11.5: bb/BL/Ca). Only the unit
+  #    properties rUp/rt1 are stable. Best effort: if no loop is found, warn and continue.
+  $mReplay = [regex]::Match($Text, 'function\(\)\{for\(const ([A-Za-z0-9_$]+) of [A-Za-z0-9_$]+\)\1\.gone\|\|\1\.rUp!==[A-Za-z0-9_$]+\|\|\(\1\.alive&&!\1\.down&&[A-Za-z0-9_$]+>\1\.rt1')
+  if ($mReplay.Success) {
+    $replayOld = $mReplay.Value
+    $replayNew = 'function(){if(window.__smmPerf&&window.__smmPerf.noreplay)return;' + $replayOld.Substring('function(){'.Length)
     $Text = $Text.Replace($replayOld, $replayNew)
   } else {
-    throw "Could not locate replay keyframe loop in app/index.html"
+    Write-Host "[WARN] Replay keyframe loop not found in app/index.html; skipping the optional replay-recording patch. (The installer may be older than your game version.)" -ForegroundColor Yellow
   }
 
   # 6. Perf: morale update (runs for every alive unit every N ticks) queries the
@@ -317,6 +321,22 @@ function Patch-IndexHtml {
     $Text = $Text.Replace('</head>', $earlyHook + '</head>')
   }
 
+
+  # 9. SEAF/Krieg armor gear (custom helm/body): 30% protection for all damage types.
+  #    The gear-list helper names are minified output (1.11.3: I4/N4, 1.11.5: k4/C4),
+  #    so find the two list-cache functions structurally and clear their caches.
+  if (-not $Text.Contains('krieghelm')) {
+    $mHelmList = [regex]::Match($Text, 'function ([A-Za-z0-9_$]+)\(\)\{return \1\.L\|\|\(\1\.L=\[\.\.\.new Set\(\[\.\.\.[A-Za-z0-9_$]+,\.\.\.Object\.keys\(vt\),\.\.\.Object\.keys\(dh\)\]\)')
+    $mBodyList = [regex]::Match($Text, 'function ([A-Za-z0-9_$]+)\(\)\{return \1\.L\|\|\(\1\.L=\[\.\.\.new Set\(\[\.\.\.Object\.keys\(Wt\),\.\.\.Object\.keys\(Th\)\]\)')
+    if (-not $mHelmList.Success -or -not $mBodyList.Success) {
+      throw "Could not locate gear list helpers in app/index.html (unsupported game version; installer expects 1.11.3-1.11.5)"
+    }
+    $armorAnchor = $mHelmList.Value
+    $sHelmListFn = $mHelmList.Groups[1].Value
+    $sBodyListFn = $mBodyList.Groups[1].Value
+    $armorNew = 'Object.assign(vt,{seafhelm:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3},krieghelm:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3}}),Object.assign(Wt,{seafarmor:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3,limbs:1},kriegarmor:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3,limbs:1}}),Jt.armour.seafarmor=2,Jt.armour.kriegarmor=2;if(typeof dh!=="undefined"){if(!dh.seafhelm)dh.seafhelm=dh.ach;if(!dh.krieghelm)dh.krieghelm=dh.ach}if(typeof Th!=="undefined"){if(!Th.seafarmor)Th.seafarmor=Th.carrier;if(!Th.kriegarmor)Th.kriegarmor=Th.carrier}' + $sHelmListFn + '.L=null;' + $sBodyListFn + '.L=null;'
+    $Text = $Text.Replace($armorAnchor, $armorNew + $armorAnchor)
+  }
   return $Text
 }
 
