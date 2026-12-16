@@ -267,18 +267,18 @@ function Patch-IndexHtml {
 
   # 7. Cleanup helpers for the cleanup mod: ground (blood) reset, obstacle removal,
   #     dropped-part kill, plus a base-ground snapshot for single-buffer maps.
-  $mGround = [regex]::Match($Text, 'function ([A-Za-z0-9_$]+)\(\)\{cT\.length=0,([A-Za-z0-9_$]+)!==([A-Za-z0-9_$]+)&&\2\.set\(\3\),xd\.fill\(0\),Pd=0,([A-Za-z0-9_$]+)\.needsUpdate=!0\}')
+  $mGround = [regex]::Match($Text, 'function ([A-Za-z0-9_$]+)\(\)\{([A-Za-z0-9_$]+)\.length=0,([A-Za-z0-9_$]+)!==([A-Za-z0-9_$]+)&&\3\.set\(\4\),([A-Za-z0-9_$]+)\.fill\(0\),([A-Za-z0-9_$]+)=0,([A-Za-z0-9_$]+)\.needsUpdate=!0\}')
   if (-not $mGround.Success) { throw "Could not locate ground-reset function in app/index.html" }
   $sQd = $mGround.Groups[1].Value
-  $sUd = $mGround.Groups[2].Value
-  $sBd = $mGround.Groups[3].Value
-  $sGt = $mGround.Groups[4].Value
+  $sUd = $mGround.Groups[3].Value
+  $sBd = $mGround.Groups[4].Value
+  $sGt = $mGround.Groups[7].Value
 
-  $mDirty = [regex]::Match($Text, 'const yd=64;let ([A-Za-z0-9_$]+)=Cd/yd,([A-Za-z0-9_$]+)=new Uint8Array\(\1\*\1\),([A-Za-z0-9_$]+)=0;')
+  $mDirty = [regex]::Match($Text, 'const ([A-Za-z0-9_$]+)=64;let ([A-Za-z0-9_$]+)=([A-Za-z0-9_$]+)/\1,([A-Za-z0-9_$]+)=new Uint8Array\(\2\*\2\),([A-Za-z0-9_$]+)=0;')
   if (-not $mDirty.Success) { throw "Could not locate ground dirty-tile state in app/index.html" }
-  $sWd = $mDirty.Groups[1].Value
-  $sXd = $mDirty.Groups[2].Value
-  $sPd = $mDirty.Groups[3].Value
+  $sWd = $mDirty.Groups[2].Value
+  $sXd = $mDirty.Groups[4].Value
+  $sPd = $mDirty.Groups[5].Value
 
   $mGs = [regex]::Match($Text, 'const ([A-Za-z0-9_$]+)=\{on:!1,ovA:1,CT:320,E:new Map')
   if (-not $mGs.Success) { throw "Could not locate big-map ground overlay in app/index.html" }
@@ -293,9 +293,9 @@ function Patch-IndexHtml {
   $sHx = $mParts.Groups[1].Value
   $sRx = $mParts.Groups[4].Value
 
-  $mMapBase = [regex]::Match($Text, 'yield\*zd\(\),([A-Za-z0-9_$]+)\.magFilter=e\.LinearFilter')
+  $mMapBase = [regex]::Match($Text, 'yield\*([A-Za-z0-9_$]+)\(\),([A-Za-z0-9_$]+)\.magFilter=e\.LinearFilter')
   if (-not $mMapBase.Success) { throw "Could not locate map base generator call in app/index.html" }
-  $Text = $Text.Replace($mMapBase.Value, "yield*zd(),window.__smmCleanBase=(" + $sBd + "===" + $sUd + "?" + $sUd + ".slice():null)," + $mMapBase.Groups[1].Value + ".magFilter=e.LinearFilter")
+  $Text = $Text.Replace($mMapBase.Value, "yield*" + $mMapBase.Groups[1].Value + "(),window.__smmCleanBase=(" + $sBd + "===" + $sUd + "?" + $sUd + ".slice():null)," + $mMapBase.Groups[2].Value + ".magFilter=e.LinearFilter")
 
   $help = "window.__smmClean={" +
     "resetGround(){try{" +
@@ -323,18 +323,27 @@ function Patch-IndexHtml {
 
 
   # 9. SEAF/Krieg armor gear (custom helm/body): 30% protection for all damage types.
-  #    The gear-list helper names are minified output (1.11.3: I4/N4, 1.11.5: k4/C4),
-  #    so find the two list-cache functions structurally and clear their caches.
+  #    The two gear-list helper functions are located structurally by the exclusion
+  #    filter text in their tails (zhead => head list, endo => body list); the first
+  #    Object.keys table inside each helper is its armor data table. Symbol names get
+  #    renamed between game builds (1.11.5: vt/Wt/I4/N4/Jt, 1.11.7: Vt/vt/W4/v4/Zt).
   if (-not $Text.Contains('krieghelm')) {
-    $mHelmList = [regex]::Match($Text, 'function ([A-Za-z0-9_$]+)\(\)\{return \1\.L\|\|\(\1\.L=\[\.\.\.new Set\(\[\.\.\.[A-Za-z0-9_$]+,\.\.\.Object\.keys\(vt\),\.\.\.Object\.keys\(dh\)\]\)')
-    $mBodyList = [regex]::Match($Text, 'function ([A-Za-z0-9_$]+)\(\)\{return \1\.L\|\|\(\1\.L=\[\.\.\.new Set\(\[\.\.\.Object\.keys\(Wt\),\.\.\.Object\.keys\(Th\)\]\)')
-    if (-not $mHelmList.Success -or -not $mBodyList.Success) {
-      throw "Could not locate gear list helpers in app/index.html (unsupported game version; installer expects 1.11.3-1.11.5)"
+    $sHeadListFn = ''; $sBodyListFn = ''; $sHeadTable = ''; $sBodyTable = ''
+    foreach ($mList in [regex]::Matches($Text, 'function ([A-Za-z0-9_$]+)\(\)\{return \1\.L\|\|\(\1\.L=\[\.\.\.new Set\(\[([^\]]+)\]\)')) {
+      $inner = $mList.Groups[2].Value
+      $tail = $Text.Substring($mList.Index, [Math]::Min(260, $Text.Length - $mList.Index))
+      $mk = [regex]::Match($inner, 'Object\.keys\(([A-Za-z0-9_$]+)\)')
+      if (-not $mk.Success) { continue }
+      if ($tail -match 'zhead' -and -not $sHeadListFn) { $sHeadListFn = $mList.Groups[1].Value; $sHeadTable = $mk.Groups[1].Value }
+      elseif ($tail -match 'endo' -and -not $sBodyListFn) { $sBodyListFn = $mList.Groups[1].Value; $sBodyTable = $mk.Groups[1].Value }
     }
-    $armorAnchor = $mHelmList.Value
-    $sHelmListFn = $mHelmList.Groups[1].Value
-    $sBodyListFn = $mBodyList.Groups[1].Value
-    $armorNew = 'Object.assign(vt,{seafhelm:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3},krieghelm:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3}}),Object.assign(Wt,{seafarmor:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3,limbs:1},kriegarmor:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3,limbs:1}}),Jt.armour.seafarmor=2,Jt.armour.kriegarmor=2;if(typeof dh!=="undefined"){if(!dh.seafhelm)dh.seafhelm=dh.ach;if(!dh.krieghelm)dh.krieghelm=dh.ach}if(typeof Th!=="undefined"){if(!Th.seafarmor)Th.seafarmor=Th.carrier;if(!Th.kriegarmor)Th.kriegarmor=Th.carrier}' + $sHelmListFn + '.L=null;' + $sBodyListFn + '.L=null;'
+    $mWeight = [regex]::Match($Text, '([A-Za-z0-9_$]+)=\{skirm:1\.2,light:1\.1,great:')
+    if (-not $sHeadListFn -or -not $sBodyListFn -or -not $mWeight.Success) {
+      throw "Could not locate gear list helpers / armor weight table in app/index.html (unsupported game version; installer expects 1.11.3-1.11.7)"
+    }
+    $sWeightVar = $mWeight.Groups[1].Value
+    $armorAnchor = "function $sHeadListFn(){return $sHeadListFn.L||($sHeadListFn.L=[...new Set([..."
+    $armorNew = 'Object.assign(' + $sHeadTable + ',{seafhelm:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3},krieghelm:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3}}),Object.assign(' + $sBodyTable + ',{seafarmor:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3,limbs:1},kriegarmor:{cut:.3,pierce:.3,blunt:.3,arrow:.3,ball:.3,bullet:.3,limbs:1}}),' + $sWeightVar + '.armour.seafarmor=2,' + $sWeightVar + '.armour.kriegarmor=2;' + $sHeadListFn + '.L=null;' + $sBodyListFn + '.L=null;'
     $Text = $Text.Replace($armorAnchor, $armorNew + $armorAnchor)
   }
   return $Text

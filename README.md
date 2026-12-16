@@ -1,6 +1,6 @@
 # SEND MORE MEN — Performance & Cleanup Pack (F9)
 
-A standalone mod pack for **SEND MORE MEN** (Steam AppID 5571410, tested on v1.11.3) that focuses purely on performance and map cleanup. Unit sprites, unit stats and battle rules are left unchanged.
+A standalone mod pack for **SEND MORE MEN** (Steam AppID 5571410, tested on v1.11.3 - v1.11.7) that focuses purely on performance and map cleanup. Unit sprites, unit stats and battle rules are left unchanged.
 
 * **Chinese documentation:** [README.zh-CN.md](README.zh-CN.md)
 * **Steam Workshop description:** [WORKSHOP_EN.md](WORKSHOP_EN.md) · [WORKSHOP_ZH.md](WORKSHOP_ZH.md)
@@ -87,7 +87,7 @@ The game installs window-level `keydown` capture listeners that swallow F9 befor
 
 * Changes the game's `app.asar`. Do not stack another `app.asar`-patching mod on top without re-installing this one last.
 * Game updates overwrite `app.asar` — rerun `install_mod.bat` afterwards.
-* Tested on SEND MORE MEN v1.11.3; other versions may need the installer's anchor strings updated.
+* Tested on SEND MORE MEN v1.11.3 - v1.11.7 (v1.11.7 verified 2026-12-16); other versions may need the installer's anchor strings updated.
 * Everything in the perf/cleanup tabs except the replay-recording switch is stored in the game's own `localStorage` keys and takes effect through a reload.
 
 ## Credits

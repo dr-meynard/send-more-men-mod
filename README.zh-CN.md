@@ -1,6 +1,6 @@
 # SEND MORE MEN — 性能与清理包（F9）
 
-适用于 **SEND MORE MEN**（Steam AppID 5571410，在 v1.11.3 上测试）的独立 Mod 包，专注于性能与地图清理，不改变单位贴图、单位属性与战斗规则。
+适用于 **SEND MORE MEN**（Steam AppID 5571410，在 v1.11.3 – v1.11.7 上测试）的独立 Mod 包，专注于性能与地图清理，不改变单位贴图、单位属性与战斗规则。
 
 * **英文文档：** [README.md](README.md)
 * **Steam 创意工坊说明：** [WORKSHOP_EN.md](WORKSHOP_EN.md) · [WORKSHOP_ZH.md](WORKSHOP_ZH.md)
@@ -87,7 +87,7 @@
 
 * 会修改游戏的 `app.asar`。如需与其他修改 `app.asar` 的 Mod 共存，请最后重新安装本包。
 * 游戏更新会覆盖 `app.asar`，更新后请重新运行 `install_mod.bat`。
-* 已在 SEND MORE MEN v1.11.3 测试；其他版本可能需要更新安装器中的锚点字符串。
+* 已在 SEND MORE MEN v1.11.3 – v1.11.7 测试（1.11.7 于 2026-12-16 验证）；其他版本可能需要更新安装器中的锚点字符串。
 * 性能/清理标签里的设置（回放录制开关除外）存入游戏自己的 `localStorage` 键，通过重载生效。
 
 ## 致谢
