@@ -1,11 +1,12 @@
 # SEND MORE MEN — Performance & Cleanup Pack (F9)
 
-A standalone mod pack for **SEND MORE MEN** (Steam AppID 5571410, tested on v1.11.3 - v1.11.7) that focuses purely on performance and map cleanup. Unit sprites, unit stats and battle rules are left unchanged.
+**SEND MORE MEN Performance & Cleanup Mod** — a standalone mod pack for SEND MORE MEN (Steam AppID 5571410, tested on v1.11.3 - v1.12.3): press **F9** for live FPS / sim / draw stats, one-click performance presets and toggles for quality, render scale, shadows, weather, depth blur, gore and frame cap; the Cleanup tab sets timed or one-click removal for corpses, wrecks, dropped weapons, debris and ground blood. Also fixes the sprite-atlas limit that makes units invisible in huge battles, plus CPU optimisations and a high-performance GPU preference. One-click EXE installer, bilingual UI. Unit sprites, unit stats and battle rules are unchanged.
 
 * **Chinese documentation:** [README.zh-CN.md](README.zh-CN.md)
 * **Steam Workshop description:** [WORKSHOP_EN.md](WORKSHOP_EN.md) · [WORKSHOP_ZH.md](WORKSHOP_ZH.md)
 * **Steam Workshop page:** https://steamcommunity.com/sharedfiles/filedetails/?id=3856201367
 * **Repository:** [dr-meynard/send-more-men-mod](https://github.com/dr-meynard/send-more-men-mod)
+* **Latest release:** [v1.2.2](https://github.com/dr-meynard/send-more-men-mod/releases/tag/v1.2.2)
 
 All menu text is available in **English and Simplified Chinese** — the menu follows the game language (`document.documentElement.lang`).
 
@@ -60,10 +61,11 @@ Verified with 3,800+ units on the field: every visible unit had a cell and rende
 
 > Close **SEND MORE MEN** before installing or uninstalling.
 
-* **Install:** extract this repository anywhere **outside** the game folder and run **`install_mod.bat`**. It detects the Steam `SEND MORE MEN` folder, backs up the original `resources\app.asar` to `app.asar.bak`, patches `app.asar`, copies `mods\` into the game folder, and sets the Windows "High performance" GPU preference.
+* **One-click install (recommended):** download **`SMM-Optimization-Installer.exe`** from [Releases](https://github.com/dr-meynard/send-more-men-mod/releases/tag/v1.2.2) (or the repository root) and double-click it. Wait for **DONE** — it auto-detects the Steam game, backs up `app.asar`, patches it, installs the mods and sets the GPU preference.
+* **Install from source:** extract this repository anywhere **outside** the game folder and run **`install_mod.bat`**. It detects the Steam `SEND MORE MEN` folder, backs up the original `resources\app.asar` to `app.asar.bak`, patches `app.asar`, copies `mods\` into the game folder, and sets the Windows "High performance" GPU preference.
 * **Manual:** `powershell -NoProfile -ExecutionPolicy Bypass -File installer\patch_asar.ps1 -GameDir "E:\SteamLibrary\steamapps\common\SEND MORE MEN"`
 * **Uninstall:** run **`uninstall_mod.bat`** (restores `app.asar.bak`, removes `mods\` and the GPU preference), or use Steam *Properties → Installed Files → Verify integrity of game files*.
-* **After a game update:** rerun `install_mod.bat`.
+* **After a game update:** rerun the installer (or `install_mod.bat`).
 
 ## Controls
 
@@ -81,13 +83,14 @@ The game installs window-level `keydown` capture listeners that swallow F9 befor
 * `mods/perf/index.js` — performance settings API; exposes `window.__smmPerfAPI` and `window.__smmPerf`.
 * `mods/cleanup/index.js` — timed / one-click map cleanup; exposes `window.__smmCleanupAPI`.
 * `installer/patch_asar.ps1` — installer/patcher (sprite-atlas fix, CPU optimisations, cleanup helpers, key hook, GPU preference).
+* `SMM-Optimization-Installer.exe` — one-click installer (self-extracting; same contents as this repository).
 * `assets/` — screenshots used in this README and for the Workshop page.
 
 ## Compatibility / Notes
 
 * Changes the game's `app.asar`. Do not stack another `app.asar`-patching mod on top without re-installing this one last.
 * Game updates overwrite `app.asar` — rerun `install_mod.bat` afterwards.
-* Tested on SEND MORE MEN v1.11.3 - v1.11.7 (v1.11.7 verified 2026-12-16); other versions may need the installer's anchor strings updated.
+* Tested on SEND MORE MEN v1.11.3 - v1.12.3 (v1.11.5 verified 2026-12-15, v1.11.7 verified 2026-12-16, v1.12.3 verified 2026-12-21); other versions may need the installer's anchor strings updated.
 * Everything in the perf/cleanup tabs except the replay-recording switch is stored in the game's own `localStorage` keys and takes effect through a reload.
 
 ## Credits

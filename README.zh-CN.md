@@ -1,11 +1,12 @@
 # SEND MORE MEN — 性能与清理包（F9）
 
-适用于 **SEND MORE MEN**（Steam AppID 5571410，在 v1.11.3 – v1.11.7 上测试）的独立 Mod 包，专注于性能与地图清理，不改变单位贴图、单位属性与战斗规则。
+**SEND MORE MEN 性能与清理 Mod**（Steam AppID 5571410，在 v1.11.3 – v1.12.3 上测试）：按 **F9** 打开菜单 —— 实时 FPS / 模拟 / 绘制数据、一键性能预设（温和 / 极致 / 恢复默认）、画质 / 渲染比例 / 阴影 / 天气 / 景深 / 血腥 / 帧率上限等开关；清理页可为尸体、残骸、掉落武器、残肢碎屑、地面血迹设置自动消失时间或一键清除，并修复大量单位时贴图消失的图集上限问题，附带 CPU 优化和高性能 GPU 偏好。支持一键 EXE 安装包、中英双语界面。不改单位贴图、单位属性与战斗规则。
 
 * **英文文档：** [README.md](README.md)
 * **Steam 创意工坊说明：** [WORKSHOP_EN.md](WORKSHOP_EN.md) · [WORKSHOP_ZH.md](WORKSHOP_ZH.md)
 * **Steam 创意工坊页面：** https://steamcommunity.com/sharedfiles/filedetails/?id=3856201367
 * **GitHub 仓库：** [dr-meynard/send-more-men-mod](https://github.com/dr-meynard/send-more-men-mod)
+* **最新版本：** [v1.2.2](https://github.com/dr-meynard/send-more-men-mod/releases/tag/v1.2.2)
 
 界面文字支持**简体中文 / English**，跟随游戏语言自动切换（`document.documentElement.lang`）。
 
@@ -60,10 +61,11 @@
 
 > 安装或卸载前请先关闭 **SEND MORE MEN**。
 
-* **安装：** 将本仓库解压到**游戏目录之外**，运行 **`install_mod.bat`**。它会自动查找 Steam 的 `SEND MORE MEN` 目录，把原始 `resources\app.asar` 备份为 `app.asar.bak`，修改 `app.asar`，把 `mods\` 复制进游戏目录，并设置 Windows“高性能”GPU 偏好。
+* **一键安装（推荐）：** 下载 [Releases](https://github.com/dr-meynard/send-more-men-mod/releases/tag/v1.2.2) 中的 **`SMM-Optimization-Installer.exe`**（或直接使用仓库根目录的它）并双击，等待 **DONE** 即可 —— 自动查找游戏、备份 app.asar、打补丁、安装 Mod、设置高性能 GPU 偏好。
+* **源码安装：** 将本仓库解压到**游戏目录之外**，运行 **`install_mod.bat`**。它会自动查找 Steam 的 `SEND MORE MEN` 目录，把原始 `resources\app.asar` 备份为 `app.asar.bak`，修改 `app.asar`，把 `mods\` 复制进游戏目录，并设置 Windows“高性能”GPU 偏好。
 * **手动安装：** `powershell -NoProfile -ExecutionPolicy Bypass -File installer\patch_asar.ps1 -GameDir "E:\SteamLibrary\steamapps\common\SEND MORE MEN"`
 * **卸载：** 运行 **`uninstall_mod.bat`**（恢复 `app.asar.bak`，删除 `mods\` 与 GPU 偏好），或在 Steam 中使用 *属性 → 已安装文件 → 验证游戏文件的完整性*。
-* **游戏更新后：** 重新运行 `install_mod.bat`。
+* **游戏更新后：** 重新运行一键安装器（或 `install_mod.bat`）。
 
 ## 操作
 
@@ -81,13 +83,14 @@
 * `mods/perf/index.js` — 性能设置 API；暴露 `window.__smmPerfAPI` 与 `window.__smmPerf`。
 * `mods/cleanup/index.js` — 定时 / 一键地图清理；暴露 `window.__smmCleanupAPI`。
 * `installer/patch_asar.ps1` — 安装/补丁脚本（精灵图集修复、CPU 优化、清理辅助接口、按键钩子、GPU 偏好）。
+* `SMM-Optimization-Installer.exe` — 一键安装器（自解压 exe，内容与本仓库相同）。
 * `assets/` — 本 README 与创意工坊页面使用的截图。
 
 ## 兼容性 / 注意
 
 * 会修改游戏的 `app.asar`。如需与其他修改 `app.asar` 的 Mod 共存，请最后重新安装本包。
 * 游戏更新会覆盖 `app.asar`，更新后请重新运行 `install_mod.bat`。
-* 已在 SEND MORE MEN v1.11.3 – v1.11.7 测试（1.11.7 于 2026-12-16 验证）；其他版本可能需要更新安装器中的锚点字符串。
+* 已在 SEND MORE MEN v1.11.3 – v1.12.3 测试（1.11.5 于 2026-12-15 验证，1.11.7 于 2026-12-16 验证，1.12.3 于 2026-12-21 验证）；其他版本可能需要更新安装器中的锚点字符串。
 * 性能/清理标签里的设置（回放录制开关除外）存入游戏自己的 `localStorage` 键，通过重载生效。
 
 ## 致谢

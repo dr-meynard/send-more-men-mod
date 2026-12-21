@@ -4,6 +4,7 @@
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $GameDir -and $env:SMM_GAMEDIR) { $GameDir = $env:SMM_GAMEDIR }
 
 function Find-GameDir {
   param([string]$Hint)
@@ -188,34 +189,51 @@ function Patch-IndexHtml {
   $Text = $Text.Replace($endTarget, $bridge)
 
   # 3. Unit sprite atlas: only hold cells for on-screen units and recycle off-screen ones.
-  #    Vanilla allocates one atlas cell per unit forever (dead bodies keep theirs until despawn),
-  #    and the atlas is capped by maxTextureSize (21 cols x 170 rows = 3570 cells on 16K GPUs).
-  #    In very large battles units past ~3570 never get a cell and are simply skipped
-  #    by the renderer (they still fight, but their sprites disappear). Moving allocation after the
-  #    frustum test and freeing cells when off-screen keeps the atlas bounded by visible units.
-  $mStack = [regex]::Match($Text, 'e\.gone\)\{e\.cell>=0&&\(([A-Za-z0-9_$]+)\.push\(e\.cell\),e\.cell=-1\)')
-  $mAtlas = [regex]::Match($Text, 'if\(e\.cell<0\)\{if\(!([A-Za-z0-9_$]+)\(e\)\)\{\(e\.v3\|\|e\.fly\)&&([A-Za-z0-9_$]+)\(e,A\);continue\}e\.dirty=!0\}if\(([A-Za-z0-9_$]+)\.center\.set\(e\.x,e\.y\+1,e\.z\),\3\.radius=2\.6\*e\.sc,!([A-Za-z0-9_$]+)\.intersectsSphere\(\3\)\)\{e\.vis=!1,\(e\.v3\|\|e\.fly\)&&\2\(e,A\);continue\}')
-  if (-not $mStack.Success -or -not $mAtlas.Success) {
-    throw "Could not locate unit atlas allocation loop in app/index.html"
-  }
-  $sStack = $mStack.Groups[1].Value
-  $sQh = $mAtlas.Groups[1].Value
-  $sDke = $mAtlas.Groups[2].Value
-  $sYl = $mAtlas.Groups[3].Value
-  $sFr = $mAtlas.Groups[4].Value
-  $atlasOld = $mAtlas.Value
-  $atlasNew = "if(" + $sYl + ".center.set(e.x,e.y+1,e.z)," + $sYl + ".radius=2.6*e.sc,!" + $sFr + ".intersectsSphere(" + $sYl + ")){e.vis=!1,e.cell>=0&&(" + $sStack + ".push(e.cell),e.cell=-1),(e.v3||e.fly)&&" + $sDke + "(e,A);continue}if(e.cell<0){if(!" + $sQh + "(e)){(e.v3||e.fly)&&" + $sDke + "(e,A);continue}e.dirty=!0}"
-  $Text = $Text.Replace($atlasOld, $atlasNew)
+  #    Vanilla allocates one atlas cell per unit forever (dead bodies keep theirs until despawn).
+  #    Very large battles run out of cells and units past the cap are silently skipped by the
+  #    renderer (they still fight, invisible). Moving allocation after the frustum test and
+  #    freeing cells when off-screen keeps the atlas bounded by visible units.
+  #    Supports 1.11.x (const atlas) and 1.12.3+ (dynamic growable atlas).
+  $mStackOld = [regex]::Match($Text, 'e\.gone\)\{e\.cell>=0&&\(([A-Za-z0-9_$]+)\.push\(e\.cell\),e\.cell=-1\)')
+  if ($mStackOld.Success) {
+    $mAtlas = [regex]::Match($Text, 'if\(e\.cell<0\)\{if\(!([A-Za-z0-9_$]+)\(e\)\)\{\(e\.v3\|\|e\.fly\)&&([A-Za-z0-9_$]+)\(e,A\);continue\}e\.dirty=!0\}if\(([A-Za-z0-9_$]+)\.center\.set\(e\.x,e\.y\+1,e\.z\),\3\.radius=2\.6\*e\.sc,!([A-Za-z0-9_$]+)\.intersectsSphere\(\3\)\)\{e\.vis=!1,\(e\.v3\|\|e\.fly\)&&\2\(e,A\);continue\}')
+    if (-not $mAtlas.Success) { throw "Could not locate unit atlas allocation loop in app/index.html" }
+    $sStack = $mStackOld.Groups[1].Value
+    $sQh = $mAtlas.Groups[1].Value
+    $sDke = $mAtlas.Groups[2].Value
+    $sYl = $mAtlas.Groups[3].Value
+    $sFr = $mAtlas.Groups[4].Value
+    $atlasOld = $mAtlas.Value
+    $atlasNew = "if(" + $sYl + ".center.set(e.x,e.y+1,e.z)," + $sYl + ".radius=2.6*e.sc,!" + $sFr + ".intersectsSphere(" + $sYl + ")){e.vis=!1,e.cell>=0&&(" + $sStack + ".push(e.cell),e.cell=-1),(e.v3||e.fly)&&" + $sDke + "(e,A);continue}if(e.cell<0){if(!" + $sQh + "(e)){(e.v3||e.fly)&&" + $sDke + "(e,A);continue}e.dirty=!0}"
+    $Text = $Text.Replace($atlasOld, $atlasNew)
 
-  # Double atlas width (2048 -> 4096, 21 -> 42 cells per row) so the cell cap rises
-  # from 3570 to 7140 on 16K-texture GPUs (and 1785 -> 3570 on 8K GPUs).
-  $mAtlasConst = [regex]::Match($Text, 'const ([A-Za-z0-9_$]+)=2048,([A-Za-z0-9_$]+)=21,([A-Za-z0-9_$]+)=96;')
-  if (-not $mAtlasConst.Success) {
-    throw "Could not locate unit atlas constants in app/index.html"
+    # Double atlas width (2048 -> 4096, 21 -> 42 cells per row) so the cell cap rises
+    # from 3570 to 7140 on 16K-texture GPUs (and 1785 -> 3570 on 8K GPUs).
+    $mAtlasConst = [regex]::Match($Text, 'const ([A-Za-z0-9_$]+)=2048,([A-Za-z0-9_$]+)=21,([A-Za-z0-9_$]+)=96;')
+    if (-not $mAtlasConst.Success) { throw "Could not locate unit atlas constants in app/index.html" }
+    $atlasConstOld = $mAtlasConst.Value
+    $atlasConstNew = "const " + $mAtlasConst.Groups[1].Value + "=4096," + $mAtlasConst.Groups[2].Value + "=42," + $mAtlasConst.Groups[3].Value + "=96;"
+    $Text = $Text.Replace($atlasConstOld, $atlasConstNew)
+  } else {
+    # 1.12.3+: atlas cells come from a dynamic pool that grows by doubling rows up to a cap.
+    # Let rows grow to the GPU texture height limit (e.g. 49 cols x 170 rows on 16K GPUs)
+    # and free cells of units that leave the frustum.
+    $mStackNew = [regex]::Match($Text, 'if\(([A-Za-z0-9_$]+)\.gone\)\{\1\.cell>=0&&\(([A-Za-z0-9_$]+)\.push\(\1\.cell\),\1\.cell=-1\)')
+    $mAtlasNew = [regex]::Match($Text, 'if\(([A-Za-z0-9_$]+)\.cell<0\)\{if\(!([A-Za-z0-9_$]+)\(\1\)\)\{([^{}]*?);continue\}\1\.dirty=!0\}if\(([A-Za-z0-9_$]+)\.center\.set\(\1\.x,\1\.y\+1,\1\.z\),\4\.radius=2\.6\*\1\.sc,!([A-Za-z0-9_$]+)\.intersectsSphere\(\4\)\)\{\1\.vis=!1,([^{}]*?);continue\}')
+    if (-not $mStackNew.Success -or -not $mAtlasNew.Success) { throw "Could not locate unit atlas allocation loop in app/index.html" }
+    $sU = $mAtlasNew.Groups[1].Value
+    $sAlloc = $mAtlasNew.Groups[2].Value
+    $sPre = $mAtlasNew.Groups[3].Value
+    $sCen = $mAtlasNew.Groups[4].Value
+    $sFru = $mAtlasNew.Groups[5].Value
+    $sPost = $mAtlasNew.Groups[6].Value
+    $sFree = $mStackNew.Groups[2].Value
+    $atlasNew2 = 'if(' + $sCen + '.center.set(' + $sU + '.x,' + $sU + '.y+1,' + $sU + '.z),' + $sCen + '.radius=2.6*' + $sU + '.sc,!' + $sFru + '.intersectsSphere(' + $sCen + ')){' + $sU + '.vis=!1,' + $sU + '.cell>=0&&(' + $sFree + '.push(' + $sU + '.cell),' + $sU + '.cell=-1),' + $sPost + ';continue}if(' + $sU + '.cell<0){if(!' + $sAlloc + '(' + $sU + ')){' + $sPre + ';continue}' + $sU + '.dirty=!0}'
+    $Text = $Text.Replace($mAtlasNew.Value, $atlasNew2)
+    $mRowCap = [regex]::Match($Text, 'IR=n\?85:t')
+    if (-not $mRowCap.Success) { throw "Could not locate unit atlas row cap in app/index.html" }
+    $Text = $Text.Replace($mRowCap.Value, 'IR=t')
   }
-  $atlasConstOld = $mAtlasConst.Value
-  $atlasConstNew = "const " + $mAtlasConst.Groups[1].Value + "=4096," + $mAtlasConst.Groups[2].Value + "=42," + $mAtlasConst.Groups[3].Value + "=96;"
-  $Text = $Text.Replace($atlasConstOld, $atlasConstNew)
 
   # 4. Perf: inline the hover/glide predicates in the per-unit altitude/alien loop
   #    (same math, saves two function calls per unit per sim tick).
@@ -241,12 +259,28 @@ function Patch-IndexHtml {
     Write-Host "[WARN] Replay keyframe loop not found in app/index.html; skipping the optional replay-recording patch. (The installer may be older than your game version.)" -ForegroundColor Yellow
   }
 
-  # 6. Perf: morale update (runs for every alive unit every N ticks) queries the
-  #    spatial grid twice: once for a leader within 15 (xke) and once for everyone
-  #    within 10. Reuse the single 15-radius query and filter to 10 locally.
-  #    Semantics identical: VL(15) always contains every unit VL(10) would return
-  #    (same spatial grid, larger box) and the 10-radius loop already discards
-  #    anything outside +-10 on both axes.
+  # 6. Perf: morale update (runs for every alive unit every N ticks).
+  #    1.11.x: leader query within 15 (xke) + neighbours within 10 (VL).
+  #    1.12.3: leader check via the candidate array / gWe(e,15) (HB query) + neighbours HB(e.x,e.z,10).
+  #    Reuse one HB(15) query for the leader and the neighbourhood (filter to +-10).
+  $mPkeNew = [regex]::Match($Text, 'function ([A-Za-z0-9_$]+)\(([A-Za-z0-9_$]+),([A-Za-z0-9_$]+),([A-Za-z0-9_$]+)\)\{let ([A-Za-z0-9_$]+)=1\.2;(\4)\?\.length&&([A-Za-z0-9_$]+)\(\2,\4,15\)\?\5\+=2\.2\*([A-Za-z0-9_$]+)\.recoveryScale:([A-Za-z0-9_$]+)\(\2,15\)&&\(\5\+=2\.2\);let ([A-Za-z0-9_$]+)=0,([A-Za-z0-9_$]+)=0,([A-Za-z0-9_$]+)=0;for\(const ([A-Za-z0-9_$]+) of ([A-Za-z0-9_$]+)\(\2\.x,\2\.z,10\)\)\13===\2\|\|!\13\.active\(\)\|\|Math\.abs\(\13\.x-\2\.x\)>10\|\|Math\.abs\(\13\.z-\2\.z\)>10\|\|\(\13\.team===\2\.team\?\10\+\+:"broken"===\13\.morS\|\|\13\.fly\|\|\(\11\+\+,\13\.T\.fear>\12&&\(\12=\13\.T\.fear\)\)\);\5\+=\.25\*Math\.min\(\10,6\)')
+  if ($mPkeNew.Success) {
+    $fnP = $mPkeNew.Groups[1].Value
+    $uP = $mPkeNew.Groups[2].Value
+    $dtP = $mPkeNew.Groups[3].Value
+    $aP = $mPkeNew.Groups[4].Value
+    $nP = $mPkeNew.Groups[5].Value
+    $mweP = $mPkeNew.Groups[7].Value
+    $lweP = $mPkeNew.Groups[8].Value
+    $gweP = $mPkeNew.Groups[9].Value
+    $nAP = $mPkeNew.Groups[10].Value
+    $nOP = $mPkeNew.Groups[11].Value
+    $nSP = $mPkeNew.Groups[12].Value
+    $lvP = $mPkeNew.Groups[13].Value
+    $hbP = $mPkeNew.Groups[14].Value
+    $pkeNew = 'function ' + $fnP + '(' + $uP + ',' + $dtP + ',' + $aP + '){let ' + $nP + '=1.2;const $smmQ=' + $hbP + '(' + $uP + '.x,' + $uP + '.z,15);if(' + $aP + '?.length&&' + $mweP + '(' + $uP + ',' + $aP + ',15))' + $nP + '+=2.2*' + $lweP + '.recoveryScale;else for(const $smmU of $smmQ)if($smmU!==' + $uP + '&&$smmU.team===' + $uP + '.team&&$smmU.active()&&"broken"!==$smmU.morS&&($smmU.G.officer||$smmU.banner||"standard"===$smmU.T.rank)&&Math.hypot($smmU.x-' + $uP + '.x,$smmU.z-' + $uP + '.z)<15){' + $nP + '+=2.2;break}let ' + $nAP + '=0,' + $nOP + '=0,' + $nSP + '=0;for(const ' + $lvP + ' of $smmQ)' + $lvP + '===' + $uP + '||!' + $lvP + '.active()||Math.abs(' + $lvP + '.x-' + $uP + '.x)>10||Math.abs(' + $lvP + '.z-' + $uP + '.z)>10||(' + $lvP + '.team===' + $uP + '.team?' + $nAP + '++:"broken"===' + $lvP + '.morS||' + $lvP + '.fly||(' + $nOP + '++,' + $lvP + '.T.fear>' + $nSP + '&&(' + $nSP + '=' + $lvP + '.T.fear)));' + $nP + '+=.25*Math.min(' + $nAP + ',6)'
+    $Text = $Text.Replace($mPkeNew.Value, $pkeNew)
+  } else {
   $mPke = [regex]::Match($Text, 'function ([A-Za-z0-9_$]+)\(([A-Za-z0-9_$]+),([A-Za-z0-9_$]+)\)\{let ([A-Za-z0-9_$]+)=1\.2;([A-Za-z0-9_$]+)\(\2,15\)&&\(\4\+=2\.2\);let ([A-Za-z0-9_$]+)=0,([A-Za-z0-9_$]+)=0,([A-Za-z0-9_$]+)=0;for\(const ([A-Za-z0-9_$]+) of ([A-Za-z0-9_$]+)\(\2\.x,\2\.z,10\)\)\9===\2\|\|!\9\.active\(\)\|\|Math\.abs\(\9\.x-\2\.x\)>10\|\|Math\.abs\(\9\.z-\2\.z\)>10\|\|\(\9\.team===\2\.team\?\6\+\+:"broken"===\9\.morS\|\|\9\.fly\|\|\(\7\+\+,\9\.T\.fear>\8&&\(\8=\9\.T\.fear\)\)\);')
   if (-not $mPke.Success) {
     throw "Could not locate morale update function in app/index.html"
@@ -264,6 +298,7 @@ function Patch-IndexHtml {
   $sPkeVl = $mPke.Groups[10].Value
   $pkeNew = "function $sPkeFn($sPkeUnit,$sPkeDt){let $sPkeAcc=1.2,$sPkeN=0,$sPkeA=0,$sPkeO=0;const `$smmQ=$sPkeVl($sPkeUnit.x,$sPkeUnit.z,15);for(const `$smmU of `$smmQ)if(`$smmU!==$sPkeUnit&&`$smmU.team===$sPkeUnit.team&&`$smmU.active()&&`"broken`"!==`$smmU.morS&&(`$smmU.G.officer||`$smmU.banner||`"standard`"===`$smmU.T.rank)&&Math.hypot(`$smmU.x-$sPkeUnit.x,`$smmU.z-$sPkeUnit.z)<15){$sPkeAcc+=2.2;break}for(const `$smmU of `$smmQ)`$smmU===$sPkeUnit||!`$smmU.active()||Math.abs(`$smmU.x-$sPkeUnit.x)>10||Math.abs(`$smmU.z-$sPkeUnit.z)>10||(`$smmU.team===$sPkeUnit.team?$sPkeN++:`"broken`"===`$smmU.morS||`$smmU.fly||($sPkeA++,`$smmU.T.fear>$sPkeO&&($sPkeO=`$smmU.T.fear)));"
   $Text = $Text.Replace($pkeOld, $pkeNew)
+  }
 
   # 7. Cleanup helpers for the cleanup mod: ground (blood) reset, obstacle removal,
   #     dropped-part kill, plus a base-ground snapshot for single-buffer maps.
@@ -339,7 +374,7 @@ function Patch-IndexHtml {
     }
     $mWeight = [regex]::Match($Text, '([A-Za-z0-9_$]+)=\{skirm:1\.2,light:1\.1,great:')
     if (-not $sHeadListFn -or -not $sBodyListFn -or -not $mWeight.Success) {
-      throw "Could not locate gear list helpers / armor weight table in app/index.html (unsupported game version; installer expects 1.11.3-1.11.7)"
+      throw "Could not locate gear list helpers / armor weight table in app/index.html (unsupported game version; installer expects 1.11.3-1.12.3)"
     }
     $sWeightVar = $mWeight.Groups[1].Value
     $armorAnchor = "function $sHeadListFn(){return $sHeadListFn.L||($sHeadListFn.L=[...new Set([..."

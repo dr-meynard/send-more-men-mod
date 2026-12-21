@@ -1,10 +1,10 @@
 [h1]优化 — SEND MORE MEN 性能与清理 Mod[/h1]
-[b]独立优化 Mod：F9 性能与清理菜单 · 单位图集修复 · 大量单位同屏优化[/b]
-[b]Standalone optimization mod: F9 Performance & Cleanup menu · unit sprite atlas fix · large-battle optimisations[/b]
+[b]独立优化 Mod：F9 性能与清理菜单 · 单位图集修复 · 大量单位同屏优化 · 一键 EXE 安装[/b]
+[b]Standalone optimization mod with a one-click EXE installer: F9 Performance & Cleanup menu · unit sprite atlas fix · large-battle optimisations[/b]
 
 [h2]下载 / Download[/h2]
 GitHub 仓库 / Repository: https://github.com/dr-meynard/send-more-men-mod
-Release v1.2.1: https://github.com/dr-meynard/send-more-men-mod/releases/tag/v1.2.1
+Release v1.2.2: https://github.com/dr-meynard/send-more-men-mod/releases/tag/v1.2.2
 
 本创意工坊条目只作为分发页面（游戏创意工坊目前仅支持单位 Mod），完整 Mod 在 GitHub 安装包中。
 This Workshop item is a distribution page only (the Workshop currently supports unit mods only). The full mod is in the GitHub package.
@@ -26,10 +26,10 @@ This Workshop item is a distribution page only (the Workshop currently supports 
 
 [h2]使用说明 / Install & Usage[/h2]
 [list]
-[*]关闭游戏，把 GitHub 仓库解压到游戏目录之外，运行 [b]install_mod.bat[/b]（自动查找 Steam 游戏目录、备份 app.asar、安装 Mod 并设置高性能 GPU 偏好）。
+[*]关闭游戏，下载并双击 [b]SMM-Optimization-Installer.exe[/b]（一键安装：自动查找 Steam 游戏、备份 app.asar、安装 Mod 并设置高性能 GPU 偏好）；或把 GitHub 仓库解压到游戏目录之外，运行 [b]install_mod.bat[/b]。
 [*]启动游戏：按 [b]F9[/b] 或 [b]Alt+P[/b] 打开/关闭性能与清理菜单，Esc 关闭菜单。
 [*]卸载：运行 [b]uninstall_mod.bat[/b]，或在 Steam 中“验证游戏文件完整性”。游戏更新后重新运行安装器。
-[*]已在 SEND MORE MEN v1.11.3 – v1.11.7 测试（1.11.5 于 2026-12-15 验证，1.11.7 于 2026-12-16 验证）。
+[*]已在 SEND MORE MEN v1.11.3 – v1.12.3 测试（1.11.5 于 2026-12-15 验证，1.11.7 于 2026-12-16 验证，1.12.3 于 2026-12-21 验证）。
 [/list]
 
 [h2]English[/h2]
@@ -42,7 +42,7 @@ This Workshop item is a distribution page only (the Workshop currently supports 
 [/list]
 
 [h2]安装 / Install[/h2]
-[b]Install:[/b] close the game, unzip the GitHub repository outside the game folder and run [b]install_mod.bat[/b] (auto-detects the Steam game folder, backs up app.asar, installs the mods and sets the high-performance GPU preference). Launch the game: F9 or Alt+P toggles the Performance & Cleanup menu; Esc closes it. Uninstall with [b]uninstall_mod.bat[/b] or Steam "Verify integrity of game files". Tested on v1.11.3 – v1.11.7 (v1.11.5 verified 2026-12-15, v1.11.7 verified 2026-12-16).
+[b]Install:[/b] close the game and double-click [b]SMM-Optimization-Installer.exe[/b] (one click: auto-detects the Steam game folder, backs up app.asar, installs the mods and sets the high-performance GPU preference); or unzip the GitHub repository outside the game folder and run [b]install_mod.bat[/b]. Launch the game: F9 or Alt+P toggles the Performance & Cleanup menu; Esc closes it. Uninstall with [b]uninstall_mod.bat[/b] or Steam "Verify integrity of game files". Tested on v1.11.3 – v1.12.3 (v1.11.5 verified 2026-12-15, v1.11.7 verified 2026-12-16, v1.12.3 verified 2026-12-21).
 
 [b]GitHub:[/b] https://github.com/dr-meynard/send-more-men-mod
-[b]Release:[/b] https://github.com/dr-meynard/send-more-men-mod/releases/tag/v1.2.1
+[b]Release:[/b] https://github.com/dr-meynard/send-more-men-mod/releases/tag/v1.2.2
